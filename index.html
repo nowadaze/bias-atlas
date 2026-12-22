@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>빠순사주 BIAS ATLAS</title>
-<meta name="claude:search" content="빠순사주 BIAS ATLAS는 나와 최애, 나와 차애의 사주 명식(년·월·일·시 간지)을 넣으면 공망·합·형·충·파·해·암합을 계산해 관계 지도로 보여주는 덕질용 사주 비교 도구입니다. 검은 바탕에 형광 오행 타일과 핀휠 노드, 얇은 지시선으로 그린 지도와 근거 패널, 심층 리포트 미리보기, 공유 카드 PNG 저장이 있습니다. 궁합 점수 대신 처음 눈길이 간 지점과 오래 보게 되는 지점을 명식 근거에 연결하는 오락·자기 탐색용 프로토타입입니다.">
+<meta name="claude:search" content="빠순사주 BIAS ATLAS는 나와 최애, 나와 차애의 사주 명식(년·월·일·시 간지)을 넣으면 공망·합·형·충·파·해·암합을 계산해 관계 지도로 보여주는 덕질용 사주 비교 도구입니다. 검은 바탕에 형광 오행 타일과 핀휠 노드, 얇은 지시선으로 그린 지도와 근거 패널, 심층 리포트 미리보기, 풀이가 맞았는지 묻는 두 문항, 공유 카드 PNG 저장이 있습니다. 궁합 점수 대신 처음 눈길이 간 지점과 오래 보게 되는 지점을 명식 근거에 연결하는 오락·자기 탐색용 프로토타입입니다.">
 <style>
 :root{color-scheme:dark;--bg:#09090B;--ink:#F2F0EC;--mute:#A9A69F;--faint:#6E6C67;--line:#2A2A2F;--panel:#111114;--panel2:#18181C;
 --wood:#B6FF3B;--fire:#FF5A1F;--earth:#FFE44D;--metal:#FFFFFF;--water:#3E6BFF;--water-t:#7F9BFF;
@@ -170,6 +170,24 @@ th{color:var(--mute);font-weight:600;font-size:13px}
 .cond li{margin:6px 0}
 .yearbox{border:1px dashed var(--mute);border-radius:12px;padding:14px;margin-top:10px}
 
+/* 두 문항 */
+.survey{display:grid;gap:22px}
+.survey h2{font-size:clamp(24px,3vw,36px);line-height:1.15;font-weight:900;letter-spacing:-.03em}
+.q{margin:0;padding:0;border:0}
+.q legend{padding:0;font-size:18px;font-weight:800;margin-bottom:10px}
+.q blockquote{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--panel2);font-size:19px;font-weight:700;line-height:1.35}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative;margin:0;color:var(--ink);font-size:16px;cursor:pointer}
+.opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opts span{display:flex;gap:8px;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #3A3A40;border-radius:22px;line-height:1.3}
+.opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.opts input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+.survey .status{margin:0}
+.survey .status:empty{display:none}
+.survey summary{cursor:pointer;color:var(--mute);min-height:32px}
+textarea{width:100%;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:8px;border:1px solid #3A3A40;background:var(--bg);color:var(--ink);word-break:break-all}
+@media(max-width:600px){.opts{display:grid}}
+
 /* 공유 */
 .share{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 @media(min-width:900px){.share{grid-template-columns:minmax(0,320px) minmax(0,1fr)}}
@@ -196,6 +214,8 @@ footer p+p{margin-top:6px}
 <script src="vendor/react-dom.production.min.js"></script>
 <script src="vendor/htm.umd.js"></script>
 <script src="engine.js"></script>
+<script src="feedback.js"></script>
+<script src="io.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

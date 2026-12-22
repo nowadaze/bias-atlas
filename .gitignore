@@ -4,3 +4,5 @@ test/shots/
 .env.*
 *.log
 .DS_Store
+# 응답·상담 자료는 공개 저장소에 넣지 않는다
+*.csv

@@ -7,18 +7,34 @@
 - `index.html` — 화면과 스타일. 브라우저에서 바로 열 수 있습니다.
 - `engine.js` — 계산 엔진. 순수 함수와 버전이 붙은 규칙표(`BA-RULES v1.0.0`). 화면과 설명 문장은 이 결과만 읽습니다.
 - `app.js` — React(htm) 화면: 입력, 관계 지도, 근거 패널, 심층 미리보기, 공유 카드 PNG.
+- `feedback.js` — BA1 두 문항, CSV 형식 검사, 중복·동의 점검, 집계. 순수 함수입니다.
+- `admin.html` · `admin.js` — 운영자용 응답 검수 화면. CSV를 가져와 승인·보류·제외를 고르고 검수 파일로 저장합니다.
+- `io.js` — 파일 저장·복사 (두 화면이 함께 씀).
 - `vendor/` — React 18.3.1, htm 3.1.1 UMD 빌드. CDN을 쓰지 않습니다.
 - `test/engine.test.js` — 엔진 회귀 테스트 (공망·암합·십성·원국/교차 분리·오행 표기).
-- `test/ui.check.js` — Playwright 화면 점검 (390px·1440px, 키보드, 오류 입력, PNG 저장).
+- `test/feedback.test.js` — 설문·CSV 규칙 테스트.
+- `test/ui.check.js` — Playwright 화면 점검 (390px·1440px, 키보드, 오류 입력, 두 문항, PNG 저장).
+- `test/admin.check.js` — 검수 화면 점검 (가져오기, 경고, 집계, 이어서 검수).
 
 ## 실행
 
 ```sh
-# 엔진 테스트 (Node 18+)
-node --test test/engine.test.js
+# 계산·CSV 규칙 테스트 (Node 18+)
+node --test test/engine.test.js test/feedback.test.js
 
 # 화면 점검 (playwright 필요, 스크린샷은 test/shots/)
 node test/ui.check.js
+node test/admin.check.js
 ```
+
+## 두 문항과 검수
+
+1. 사용자가 결과 화면에서 BA1 두 문항에 답하고 활용 범위를 고른 뒤 응답을 복사하거나 CSV로 저장합니다. 자동 전송은 없습니다.
+2. 운영자가 받은 CSV를 `admin.html`에 붙여 넣습니다. 여러 응답을 이어 붙여도 됩니다. 새로 들어온 자료는 모두 대기 상태입니다.
+3. 승인했고 통계 활용에 동의한 자료만 집계합니다. BA1 답은 덕질 자료만 세고, 비율은 응답자가 10명 이상일 때만 표시합니다. 자유 반응은 합치지 않습니다.
+
+BA1의 질문이나 척도를 바꾸면 새 문항 버전 코드를 쓰고, `engine.js`의 `TAGS` 문장을 바꾸면 `TAG_SET`도 올립니다. 그래야 다른 질문이나 문장에 대한 답이 섞이지 않습니다.
+
+이 저장소는 공개입니다. 응답 CSV와 검수 파일은 커밋하지 마세요. `.gitignore`에서 `*.csv`를 막아 두었습니다.
 
 입력은 브라우저 탭 메모리에서만 계산합니다. 네트워크 요청, 브라우저 저장소, 추적을 쓰지 않습니다. 예제의 "하제"·"윤슬"은 가상 아티스트입니다.

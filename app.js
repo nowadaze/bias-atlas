@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   const E = window.BiasEngine;
+  const F = window.BiasFeedback;
+  const IO = window.BiasIO;
   const { useState, useMemo, useRef, useEffect } = React;
   const html = htm.bind(React.createElement);
   const EK = E.EL_KEY;
@@ -719,25 +721,11 @@
       const cv = document.createElement('canvas');
       drawCard(cv, res);
       const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-      const fname = 'bias-atlas-card.png';
-      let ns = null;
-      try {
-        if (window.claude && typeof window.claude.use === 'function') ns = await Promise.race([window.claude.use('downloads'), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
-      } catch (e) { ns = null; }
-      if (ns) {
-        try { await ns.save({ filename: fname, data: blob }); setMsg('저장했습니다.'); return; }
-        catch (e) {
-          if (e && e.code === 'declined') { setMsg('저장을 취소했습니다.'); return; }
-          if (e && e.code === 'rate_limited') { setMsg('저장 창이 이미 열려 있습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-        }
-      }
-      try {
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(u), 4000);
-        setMsg('PNG 저장을 요청했습니다. 저장이 막힌 화면이라면 미리보기 이미지를 길게 누르거나 우클릭해 저장하세요.');
-      } catch (e) { setMsg('이 화면에서는 파일 저장이 막혀 있습니다. 미리보기 이미지를 길게 누르거나 우클릭해 저장하세요.'); }
+      setMsg({
+        saved: '저장했습니다.', declined: '저장을 취소했습니다.', busy: '저장 창이 이미 열려 있습니다. 잠시 뒤 다시 눌러 주세요.',
+        requested: 'PNG 저장을 요청했습니다. 저장이 막힌 화면이라면 미리보기 이미지를 길게 누르거나 우클릭해 저장하세요.',
+        blocked: '이 화면에서는 파일 저장이 막혀 있습니다. 미리보기 이미지를 길게 누르거나 우클릭해 저장하세요.',
+      }[await IO.saveFile('bias-atlas-card.png', blob)]);
     };
     return html`<div className="share">
       ${url ? html`<img src=${url} alt="공유 카드 미리보기: 빠순사주 제목, 가명, 한 줄 해석, 구체 그래픽. 생년월일과 명식은 없음." />` : html`<p>카드를 그리는 중</p>`}
@@ -747,6 +735,65 @@
         <div className="row" style=${{ marginTop: '16px' }}><button type="button" className="btn solid" onClick=${save}>공유 카드 PNG 저장</button></div>
         <p className="status" role="status">${msg}</p>
       </div>
+    </div>`;
+  }
+
+  /* ───────── BA1 두 문항 ─────────
+   * 자동 전송 없음. 답과 근거 코드만 한 줄 CSV로 내보내고, 가명·생일·명식은 넣지 않는다. */
+  const readingKey = (res) => JSON.stringify([res.anB.A.pillars, res.anB.P.pillars, res.anC && res.anC.P.pillars]);
+  const newRespondent = () => ({ caseId: F.newCaseId(IO.rand), seen: [] });
+
+  function Choice({ name, legend, quote, opts, value, onChange }) {
+    return html`<fieldset className="q"><legend>${legend}</legend>
+      ${quote && html`<blockquote>${quote}</blockquote>`}
+      <div className="opts">${opts.map(([v, t]) => html`<label key=${v}><input type="radio" name=${name} value=${v} checked=${value === v} onChange=${() => onChange(v)} /><span>${/^[1-5]$/.test(v) && html`<b>${v}</b>`}${t}</span></label>`)}</div>
+    </fieldset>`;
+  }
+
+  function Survey({ res, rkey, who, onNewPerson }) {
+    const [q1, setQ1] = useState('');
+    const [q2, setQ2] = useState('');
+    const [consent, setConsent] = useState('');
+    const [msg, setMsg] = useState('');
+    const [bad, setBad] = useState('');
+    const out = useRef(null);
+    const st = F.statementOf(E, res.anB);
+    const set = (fn) => (v) => { fn(v); setMsg(''); setBad(''); };
+    // 같은 풀이에 다시 답하면 같은 번호를 써서 두 번 세지 않게 한다
+    let n = who.seen.indexOf(rkey) + 1;
+    if (!n) n = who.seen.length + 1;
+    const ready = (q1 || q2) && consent;
+    const csv = ready ? F.toCSV([F.buildResponse(E, res, { caseId: who.caseId, n, q1, q2, consent })]) : '';
+    const guard = () => {
+      if (!ready) { setBad(!(q1 || q2) ? '두 문항 중 하나 이상 골라 주세요.' : '응답을 어디까지 써도 되는지 골라 주세요.'); return false; }
+      if (!who.seen.includes(rkey)) who.seen.push(rkey);
+      return true;
+    };
+    const copy = async () => {
+      if (!guard()) return;
+      setMsg((await IO.copyText(csv, out.current)) ? '응답을 복사했습니다. 아직 아무 데도 보내지 않았습니다. 운영자에게 직접 붙여 넣어 전해 주세요.' : '자동 복사가 막혀 있습니다. 아래 "내보낼 내용"의 글자를 길게 눌러 직접 복사해 주세요.');
+    };
+    const save = async () => {
+      if (!guard()) return;
+      setMsg({
+        saved: '저장했습니다. 아직 아무 데도 보내지 않았습니다. 파일을 운영자에게 직접 전해 주세요.', declined: '저장을 취소했습니다.', busy: '저장 창이 이미 열려 있습니다. 잠시 뒤 다시 눌러 주세요.',
+        requested: 'CSV 저장을 요청했습니다. 파일이 보이지 않으면 "응답 복사"를 쓰세요.', blocked: '이 화면에서는 파일 저장이 막혀 있습니다. "응답 복사"를 쓰세요.',
+      }[await IO.saveFile('bias-atlas-response.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }))]);
+    };
+    return html`<div className="survey" id="survey">
+      <div><h2>두 문항만 답해 주세요</h2><p className="fine" style=${{ marginTop: '4px' }}>답은 자동으로 전송되거나 저장되지 않습니다. 직접 복사하거나 파일로 저장해 전할 때만 운영자가 볼 수 있습니다.</p></div>
+      <${Choice} name="q1" legend=${F.BA1.q1} opts=${F.BA1.q1opts} value=${q1} onChange=${set(setQ1)} />
+      <${Choice} name="q2" legend=${F.BA1.q2} quote=${st.text} opts=${F.BA1.q2opts} value=${q2} onChange=${set(setQ2)} />
+      <${Choice} name="consent" legend="이 응답을 어디까지 써도 될까요?" opts=${[['aggregate', '여러 사람의 답과 합쳐 통계로 써도 됩니다'], ['internal', '운영자가 풀이를 고칠 때만 참고해 주세요']]} value=${consent} onChange=${set(setConsent)} />
+      <p className="fine">들어가는 것: 고른 답, 풀이 근거 종류(공망·합 등), 문장 번호, 규칙 버전, 무작위 응답 번호. 들어가지 않는 것: 가명, 생일, 명식.</p>
+      <div className="row">
+        <button type="button" className="btn solid" onClick=${copy}>응답 복사</button>
+        <button type="button" className="btn" onClick=${save}>CSV로 저장</button>
+        <button type="button" className="btn ghost" onClick=${onNewPerson}>명식 비우고 다른 사람이 답하기</button>
+      </div>
+      ${bad && html`<p className="err" role="alert">${bad}</p>`}
+      <p className="status" role="status">${msg}</p>
+      ${csv && html`<details><summary>내보낼 내용 보기</summary><textarea ref=${out} readOnly rows="4" aria-label="내보낼 CSV" value=${csv} /></details>`}
     </div>`;
   }
 
@@ -815,6 +862,7 @@
     const [deepOpen, setDeepOpen] = useState(false);
     const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 999px)').matches);
     const lastTrigger = useRef(null);
+    const [who, setWho] = useState(newRespondent);
 
     useEffect(() => {
       const mq = window.matchMedia('(max-width: 999px)');
@@ -877,6 +925,7 @@
     const goInput = () => { document.getElementById('input').scrollIntoView({ block: 'start' }); document.getElementById('A-year').focus(); };
 
     const dirty = res && JSON.stringify(inputs) !== computedFrom;
+    const rkey = res ? readingKey(res) : '';
     const an = res ? (target === 'C' && res.anC ? res.anC : res.anB) : null;
     const tKey = target === 'C' && res && res.anC ? 'C' : 'B';
     const names = res ? { A: res.names.A, P: res.names[tKey] } : null;
@@ -984,6 +1033,9 @@
               ${deepOpen && html`<${Deep} res=${res} target=${tKey} />`}
             </div>
 
+            <div style=${{ marginTop: '36px' }} className="box">${rkey === readingKey(first.res)
+              ? html`<div className="survey" id="survey"><div><h2>두 문항만 답해 주세요</h2><p style=${{ marginTop: '6px' }}>지금은 가상 예제라 답을 받지 않습니다. 내 명식으로 지도를 그리면 여기에 두 문항이 열립니다.</p></div><div className="row"><button type="button" className="btn" onClick=${goInput}>내 명식 넣기</button></div></div>`
+              : html`<${Survey} key=${who.caseId + rkey} res=${res} rkey=${rkey} who=${who} onNewPerson=${() => { setWho(newRespondent()); reset(); }} />`}</div>
             <div style=${{ marginTop: '36px' }} className="box"><${ShareCard} res=${res} /></div>
           `}
         </section>

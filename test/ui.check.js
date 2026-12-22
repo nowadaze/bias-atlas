@@ -1,6 +1,7 @@
 // node test/ui.check.js  — Playwright end-to-end checks (file:// 로 연다, 네트워크 없음)
 const { chromium } = require('playwright');
 const path = require('path');
+const F = require('../feedback.js');
 const OUT = process.env.OUT || path.resolve(__dirname, 'shots');
 require('fs').mkdirSync(OUT, { recursive: true });
 const URL = 'file://' + path.resolve(__dirname, '../index.html');
@@ -100,6 +101,42 @@ const ok = (name, cond, info) => { results.push([cond ? 'PASS' : 'FAIL', name, i
     else ok(T + 'PNG saved', false, 'no download event');
     const cardAlt = await page.getAttribute('.share img', 'alt');
     ok(T + 'card preview present', !!cardAlt);
+
+    // BA1 두 문항: 가상 예제에는 받지 않고, 직접 넣은 명식에서만 연다
+    ok(T + '예제에서는 설문을 받지 않음', (await page.$$('#survey input')).length === 0 && /가상 예제라 답을 받지 않습니다/.test(await page.textContent('#survey')));
+    await page.click('button:has-text("초기화")');
+    await page.fill('#A-name', '비밀가명'); await page.fill('#A-day', '甲子'); await page.fill('#B-day', '丁亥');
+    await page.click('button:has-text("관계 지도 그리기")');
+    await page.waitForSelector('#survey input');
+    const sv = await page.textContent('#survey');
+    const quote = await page.textContent('#survey blockquote');
+    ok(T + 'BA1 문항 그대로, 실제 요약 문장 제시', sv.includes('오늘 풀이가 내 덕질 경험과 얼마나 맞았어?') && sv.includes('이 문장은 어때?') && quote === (await page.textContent('#sumline')), quote);
+    await page.click('#survey button:has-text("응답 복사")');
+    ok(T + '답 없이 내보내기 막음', /하나 이상 골라/.test(await page.textContent('#survey [role=alert]')));
+    await page.focus('#survey input[name=q1][value="1"]');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await page.locator('#survey label', { hasText: '일부만 맞아' }).click();
+    await page.click('#survey button:has-text("응답 복사")');
+    ok(T + '동의 선택 전에는 내보내지 않음', /어디까지 써도/.test(await page.textContent('#survey [role=alert]')) && !(await page.$('#survey textarea')));
+    await page.locator('#survey label', { hasText: '통계로 써도 됩니다' }).click();
+    const [sd] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#survey button:has-text("CSV로 저장")')]);
+    const got = sd ? require('fs').readFileSync(await sd.path(), 'utf8') : '';
+    const imp = F.importText(got, []);
+    const r0 = imp.added[0] || {};
+    ok(T + '응답 CSV가 검사를 통과 (키보드로 고른 q1=4, q2=partial)', imp.added.length === 1 && r0.q1 === '4' && r0.q2 === 'partial' && r0.consent_scope === 'aggregate' && r0.question_version === 'BA1', got);
+    ok(T + '응답에 가명·명식 없음', !!got && /^[\x20-\x7e\n]*$/.test(got));
+    await page.locator('#survey').screenshot({ path: `${OUT}/${vp.tag}-9-survey.png` });
+    await page.click('#survey button:has-text("다른 사람이 답하기")');
+    await page.waitForTimeout(80);
+    ok(T + '다른 사람: 앞사람 명식이 비워짐', (await page.inputValue('#A-day')) === '' && (await page.inputValue('#A-name')) === '');
+    await page.fill('#A-day', '乙丑'); await page.fill('#B-day', '庚午');
+    await page.click('button:has-text("관계 지도 그리기")');
+    await page.waitForSelector('#survey input');
+    const none = await page.$$('#survey input:checked');
+    await page.locator('#survey label', { hasText: '반반이야' }).click();
+    await page.locator('#survey label', { hasText: '참고해 주세요' }).click();
+    const r1 = F.importText(await page.inputValue('#survey textarea'), []).added[0];
+    ok(T + '다른 사람: 답이 비워지고 응답 번호가 바뀜', none.length === 0 && r1.case_id !== r0.case_id && r1.consent_scope === 'internal' && r1.q2 === '' && r1.statement_id === '');
 
     // 십성 기준 전환: 丁 은 甲 일간에 상관, 乙 일간에 식신
     await page.click('button:has-text("초기화")');

@@ -465,6 +465,19 @@
   }
 
   /* ───────── 덕질 해석용 신호 정리 ───────── */
+  // 문장을 고치면 TAG_SET 도 올린다. 설문의 statement_id(TAG1-OVAM 등)가 같은 문장만 가리켜야 한다.
+  const TAG_SET = 'TAG1';
+  const TAGS = {
+    ovam: '내 빈자리에 숨은 합으로 앉은 사람',
+    ov: '내 빈자리(공망)에 앉은 사람',
+    ovpa: '그쪽 빈자리에 내가 앉게 되는 사람',
+    day: '첫눈에 결이 맞물린 사람',
+    surf: '겉에서 먼저 맞물린 사람',
+    hid: '안 보이는 데서 묶인 사람',
+    seat: '곁에 두면 편한 자리의 사람',
+    fric: '부딪혀서 눈에 띈 사람',
+    none: '계산된 신호가 적은 사람',
+  };
   const isSurface = (r) => r.members.every((m) => m.layer === 'S');
   function signals(an) {
     const c = an.cross.filter((r) => r.family !== '공망');
@@ -481,16 +494,16 @@
     const ovAP = ov.filter((o) => o.gm.gm.fromWho === 'A');
     const ovPA = ov.filter((o) => o.gm.gm.fromWho === 'P');
     const ovAm = ovAP.filter((o) => o.rels.some((r) => r.kind === '암합'));
-    let tag, tagKey;
-    if (ovAm.length) (tagKey = 'ovam'), (tag = '내 빈자리에 숨은 합으로 앉은 사람');
-    else if (ovAP.length) (tagKey = 'ov'), (tag = '내 빈자리(공망)에 앉은 사람');
-    else if (ovPA.length) (tagKey = 'ovpa'), (tag = '그쪽 빈자리에 내가 앉게 되는 사람');
-    else if (surfHap.some(daySS)) (tagKey = 'day'), (tag = '첫눈에 결이 맞물린 사람');
-    else if (surfHap.length) (tagKey = 'surf'), (tag = '겉에서 먼저 맞물린 사람');
-    else if (hidden.some((r) => r.status === '성립')) (tagKey = 'hid'), (tag = '안 보이는 데서 묶인 사람');
-    else if (bondSeat.length) (tagKey = 'seat'), (tag = '곁에 두면 편한 자리의 사람');
-    else if (friction.length) (tagKey = 'fric'), (tag = '부딪혀서 눈에 띈 사람');
-    else (tagKey = 'none'), (tag = '계산된 신호가 적은 사람');
+    let tagKey = 'none';
+    if (ovAm.length) tagKey = 'ovam';
+    else if (ovAP.length) tagKey = 'ov';
+    else if (ovPA.length) tagKey = 'ovpa';
+    else if (surfHap.some(daySS)) tagKey = 'day';
+    else if (surfHap.length) tagKey = 'surf';
+    else if (hidden.some((r) => r.status === '성립')) tagKey = 'hid';
+    else if (bondSeat.length) tagKey = 'seat';
+    else if (friction.length) tagKey = 'fric';
+    const tag = TAGS[tagKey];
 
     // 처음 눈길이 간 지점
     let first = surfHap.find(daySS) || surfHap.find(dayAny) || surfHap[0] || surface.find((r) => r.kind === '천간충') || bondSeat.find((r) => r.members.some((m) => m.pos === 'year' || m.pos === 'month')) || null;
@@ -780,6 +793,6 @@
     hk, hkPair, josa, parsePillar, parsePaste, buildChart, stemInfo, branchInfo, tenGod, nodesOf, nodeLabel,
     natalRelations, crossRelations, sunGong, gongmang, gmChain, elementProfile, elementStatement,
     analyze, explainRelation, nodeGmStatus, memberText, posMeaning, evidenceLine, sameKindContrast, summary,
-    FANDOM, LIMITS_COMMON, CASE_REVIEW, pillarName,
+    FANDOM, LIMITS_COMMON, CASE_REVIEW, TAG_SET, TAGS, pillarName,
   };
 });

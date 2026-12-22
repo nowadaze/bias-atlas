@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIAS ATLAS 응답 검수</title>
+<meta name="claude:search" content="BIAS ATLAS 운영자용 응답 검수 화면입니다. 익명 코드로 된 CSV를 붙여 넣거나 파일로 열면 형식 오류, 중복, 동의 누락을 걸러 내고, 리포트마다 승인·보류·제외를 고른 뒤 집계와 검수 파일을 내보냅니다. 자료는 화면에만 있고 저장하거나 전송하지 않습니다. 검은 바탕의 목록형 관리 도구입니다.">
+<style>
+:root{color-scheme:dark;--bg:#09090B;--ink:#F2F0EC;--mute:#A9A69F;--line:#2A2A2F;--edge:#3A3A40;--panel:#111114;--panel2:#18181C;--ok:#B6FF3B;--hold:#FFE44D;--no:#FF8A61;
+--sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+button,input,textarea{font:inherit;color:inherit}
+h1,h2,h3,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px max(16px,4vw) 64px;display:grid;gap:40px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1;font-weight:900;letter-spacing:-.04em}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.15;font-weight:900;letter-spacing:-.03em}
+h3{font-size:17px;font-weight:800}
+.lede{margin-top:12px;max-width:44em;color:#D6D3CC}
+.fine{color:var(--mute);font-size:14px}
+section{display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:700;line-height:1.2}
+.btn.solid{background:var(--ink);color:var(--bg)}.btn.ghost{border-color:var(--edge)}
+.btn:hover{background:var(--panel2)}.btn.solid:hover{background:#fff}
+textarea{width:100%;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);word-break:break-all}
+label{display:block}
+.lab{font-weight:700;margin-bottom:6px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+.file{position:relative;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.report{border:1px solid var(--edge);border-radius:14px;padding:16px;display:grid;gap:10px}
+.report ul{display:grid;gap:4px;font-size:15px}
+.report li b{font-weight:800}
+.err{color:var(--no);font-weight:700}
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums div{display:flex;flex-direction:column-reverse}
+.nums dt{font-size:14px;color:var(--mute)}
+.nums dd{font-size:34px;line-height:1.1;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 40px}
+.grid2>div{display:grid;gap:10px;align-content:start}
+.bar{display:grid;grid-template-columns:8.4em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:12px;border-radius:2px;background:var(--ink)}
+.bar span:last-child{font-variant-numeric:tabular-nums;text-align:right;min-width:2em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:6px 14px;border:1px solid var(--edge);border-radius:999px;background:transparent;cursor:pointer;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.item{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:12px}
+.item:last-child{border-bottom:1px solid var(--line)}
+@media(min-width:820px){.item{grid-template-columns:minmax(0,1fr) 300px;column-gap:32px}.item .act{grid-column:2;grid-row:1/span 3}}
+.item h3{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.item h3 span{font-weight:600;font-size:15px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;font-size:15px}
+.facts dt{color:var(--mute)}
+.flag{border:1px solid var(--hold);border-radius:10px;padding:8px 12px;font-size:15px}
+.flag+.flag{margin-top:6px}
+.act{display:grid;gap:8px;align-content:start}
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.set button{min-height:44px;padding:4px;border:1px solid var(--edge);border-radius:8px;background:transparent;cursor:pointer;font-weight:700;font-size:15px}
+.set button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.set button.approved[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.set button.hold[aria-pressed=true]{background:var(--hold);border-color:var(--hold)}
+.set button.rejected[aria-pressed=true]{background:var(--no);border-color:var(--no)}
+.del{justify-self:end;min-height:44px;border:0;background:transparent;color:var(--mute);cursor:pointer;text-decoration:underline;font-size:14px}
+.guide{padding-left:20px;list-style:disc;display:grid;gap:4px}
+summary{cursor:pointer;min-height:32px;color:var(--mute)}
+.unsaved{color:var(--hold);font-weight:700}
+</style>
+</head>
+<body>
+<div id="root"><div class="wrap"><h1>응답 검수</h1><noscript><p>JavaScript를 켜 주세요.</p></noscript></div></div>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/htm.umd.js"></script>
+<script src="engine.js"></script>
+<script src="feedback.js"></script>
+<script src="io.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
