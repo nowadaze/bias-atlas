@@ -19,9 +19,9 @@
   const STEM_EL = ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'];
   const BRANCH_EL = ['水', '土', '木', '木', '土', '火', '火', '土', '金', '金', '土', '水'];
   const POS = ['year', 'month', 'day', 'hour'];
-  const POS_K = { year: '년주', month: '월주', day: '일주', hour: '시주' };
-  const POS_S = { year: '년간', month: '월간', day: '일간', hour: '시간' };
-  const POS_B = { year: '년지', month: '월지', day: '일지', hour: '시지' };
+  const POS_K = { year: '연주', month: '월주', day: '일주', hour: '시주' };
+  const POS_S = { year: '연간', month: '월간', day: '일간', hour: '시간' };
+  const POS_B = { year: '연지', month: '월지', day: '일지', hour: '시지' };
 
   const READ = {};
   STEMS.forEach((c, i) => (READ[c] = STEM_K[i]));
@@ -643,7 +643,7 @@
     if (r.kind === '암합') out.push('지지 간 암합은 검토 목록 세 쌍(寅丑·卯申·午亥)만 확정합니다. 지장간 구성은 채택표 v1을 따릅니다.');
     if (r.kind === '천간-지장간') out.push('허용 위치 조건이 정해지지 않은 조합이라 확정 판정이 없습니다.');
     if (r.scope === 'cross') out.push('원국 규칙을 두 명식 사이에 적용한 것은 제품이 채택한 비교 방식입니다.');
-    out.push('자리 해석(년주=멀리서 보이는 면 등)은 고전 궁위론을 단순화한 제품 관례입니다.');
+    out.push('자리 해석(연주=멀리서 보이는 면 등)은 고전 궁위론을 단순화한 제품 관례입니다.');
     out.push(LIMITS_COMMON);
     return out;
   }

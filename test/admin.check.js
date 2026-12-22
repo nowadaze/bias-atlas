@@ -1,103 +1,54 @@
-// node test/admin.check.js  — 관리자 화면 점검. 모든 행은 지어낸 코드다.
-const { chromium } = require('playwright');
-const path = require('path');
-const fs = require('fs');
-const F = require('../feedback.js');
-const OUT = process.env.OUT || path.resolve(__dirname, 'shots');
-fs.mkdirSync(OUT, { recursive: true });
-const URL = 'file://' + path.resolve(__dirname, '../admin.html');
-const results = [];
-const ok = (name, cond, info) => { results.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : info || '']); };
+'use strict';
+// 관리자 화면을 서버가 있을 때와 없을 때 모두 눌러 본다. 자료는 지어낸 코드다.  node test/admin.check.js
+const { chromium } = require('playwright'), { statics, live, report } = require('./serve.js');
+const X = require('./fixtures.js'), TOKEN = 'check-only-token-0000';
+const ROWS = [X.legacy(1), X.legacy(2), X.legacy(3, { q1: '5' }), X.legacy(4), X.legacy(5, { q1: '2' })];
+const MIX = X.csv(ROWS.concat([X.legacy(6, { consent_scope: 'unknown' }), X.legacy(1)]));
+const text = (p, s) => p.textContent(s).then((t) => t.replace(/\s+/g, ' ').trim());
+const tab = (p, n) => p.click('.tabs label:has-text("' + n + '")');
 
-const base = { case_id: 'ZZ01', report_id: 'ZZ01-R01', source: 'claude_legacy', scope: 'general', topic: 'other', rule_primary: 'hap', rule_tags: 'chung|pa', interpretation_version: 'unknown', question_version: 'unknown', feedback_kind: 'report_only', qualitative_code: '', q1: '', q2: '', statement_id: '', consent_scope: 'aggregate', review_status: 'pending', evidence_ref: 'X01-T002' };
-const row = (o) => Object.assign({}, base, o);
-const app = (i, q1, q2) => row({ case_id: 'BA' + i, report_id: 'BA' + i + '-R01', source: 'app', scope: 'fandom', topic: 'retention', rule_primary: 'gongmang', rule_tags: 'amhap', interpretation_version: 'BA-RULES-v1.0.0', question_version: 'BA1', feedback_kind: 'comparable', q1, q2, statement_id: 'TAG1-OVAM', evidence_ref: 'APP-BA' + i + '-R01' });
-const legacy = [
-  base,
-  row({ report_id: 'ZZ01-R02', evidence_ref: 'X01-T005-F020', feedback_kind: 'qualitative', qualitative_code: 'unclear' }),
-  row({ report_id: 'ZZ01-R03', evidence_ref: 'X01-T010', topic: 'career' }),
-];
-const answers = Array.from({ length: 10 }, (_, i) => app(i, String((i % 5) + 1), ['yes', 'partial', 'no', 'unsure'][i % 4]));
-const bad = [
-  row({ report_id: 'ZZ01-R04', consent_scope: '', evidence_ref: 'X01-T030' }),
-  row({ report_id: 'ZZ01-R05', topic: '<img src=x onerror=alert(1)>', evidence_ref: 'X01-T031' }),
-];
-
+async function run(b, t, url, name, before) {
+  const c = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }), p = await c.newPage(), errs = [], at = name + ': ';
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(url + '/admin.html'); if (before) await before(p, at);
+  await p.waitForSelector('#csv');
+  t.ok((await text(p, '.adm')).includes('기존 자료 연결 대기'), at + '자료가 없으면 연결 대기라고 말한다');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('.pill:has-text("빈 양식")')]); t.ok(dl.suggestedFilename() === 'bias_atlas_template.csv', at + '빈 양식 받기');
+  await p.fill('#csv', 'a,b\n1,2'); await p.click('.pill:has-text("미리보기")'); await p.waitForSelector('.err[role=alert]'); t.ok(true, at + '열이 다르면 받지 않는다');
+  await p.setInputFiles('#csv-file', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(MIX) }); await p.waitForSelector('#plan');
+  const n = await p.$$eval('#plan .counts b', (l) => l.map((x) => +x.textContent));
+  t.ok(n[0] === 7 && n[1] === 5 && n[2] + n[3] + n[4] === 2, at + '미리보기 건수', n);
+  t.ok((await p.$$('#plan tbody tr')).length === 2, at + '넣지 않는 행마다 이유가 있다');
+  await p.click('#commit'); await p.waitForFunction(() => /‘대기’/.test(document.querySelector('#import-msg').textContent));
+  await p.fill('#csv', MIX); await p.click('.pill:has-text("미리보기")'); await p.waitForSelector('#plan'); t.ok(+(await p.textContent('#plan .counts div:nth-child(2) b')) === 0 && await p.isDisabled('#commit'), at + '같은 파일을 다시 넣어도 늘지 않는다');
+  await tab(p, '사례함'); await p.waitForSelector('td select'); t.ok((await p.$$eval('td select', (l) => l.filter((x) => x.value === 'pending').length)) === 5, at + '모두 대기로 들어온다');
+  await tab(p, '통계'); await p.waitForSelector('#combined'); t.ok(/Claude 상담\s*응답 없음/.test(await text(p, '#combined')), at + '대기 자료는 비율에 넣지 않는다');
+  await tab(p, '사례함'); for (let i = 1; i <= 5; i++) { await p.selectOption('select[aria-label="TC' + i + '-R1 상태"]', 'approved'); await p.waitForSelector('select[aria-label="TC' + i + '-R1 상태"].st-approved'); }
+  await tab(p, '통계'); await p.waitForSelector('#combined'); const cmb = await text(p, '#combined');
+  t.ok(/80\.0% \(4\/5\)/.test(cmb), at + '승인한 상담 자료는 4/5', cmb);
+  if (before) t.ok(/76\.9% \(60\/78\)/.test(cmb) && /77\.1% \(64\/83\)/.test(cmb), at + '합치면 64/83 = 77.1%, 사이트 값은 그대로', cmb);
+  await p.selectOption('.filters label:has-text("출처") select', 'claude_legacy'); await p.waitForFunction(() => document.querySelector('#kinds b').textContent === '5'); t.ok((await p.$$('.filters select, .filters input')).length === 8, at + '기간, 출처, 종류, 버전, 문장, 주제, 규칙으로 거른다');
+  await tab(p, '최애 명단'); const pend = await p.$$('#idols .st-pending'); await p.click('#idols tr:has(.st-pending) .pill:has-text("승인")'); await p.waitForFunction((k) => document.querySelectorAll('#idols .st-pending').length === k, pend.length - 1); t.ok(true, at + '이름을 승인한다');
+  await p.fill('#idol-name', '지어낸이름'); await p.fill('#idol-y', '2000'); await p.fill('#idol-m', '2'); await p.fill('#idol-d', '31'); await p.click('.pill:has-text("명단에 추가")'); await p.waitForFunction(() => document.querySelector('.adm [role=status]').textContent); t.ok(!(await text(p, '#idols')).includes('지어낸이름'), at + '없는 날짜는 넣지 않는다');
+  await p.fill('#idol-d', '29'); await p.click('.pill:has-text("명단에 추가")'); await p.waitForFunction(() => /지어낸이름/.test(document.querySelector('#idols').textContent)); t.ok(true, at + '직접 추가한다');
+  await tab(p, '설정'); await p.fill('#min', '3'); await p.click('.pill:has-text("저장")'); await p.waitForFunction(() => /5부터/.test(document.querySelector('.adm').textContent)); t.ok(true, at + '공개 기준은 5건 아래로 내릴 수 없다'); t.ok((await text(p, '.adm table')).includes('5'), at + '가져온 기록이 남는다');
+  t.ok(!errs.length, at + '오류 없음', errs); await c.close();
+}
 (async () => {
-  const browser = await chromium.launch();
-  for (const vp of [{ w: 1280, h: 900, tag: 'desktop' }, { w: 390, h: 844, tag: 'mobile' }]) {
-    const T = vp.tag + ' ';
-    const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, acceptDownloads: true });
-    const page = await ctx.newPage();
-    const errs = [], reqs = [];
-    page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-    page.on('pageerror', (e) => errs.push(String(e)));
-    page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) reqs.push(r.url()); });
-    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    const status = () => page.textContent('section:has(#h-in) [role=status]');
-    const stats = () => page.textContent('section:has(#h-stats)');
-    await page.goto(URL);
-    await page.waitForSelector('#csv');
-    ok(T + '빈 화면: 목록·집계 없음', !(await page.$('#h-list')) && !(await page.$('#h-stats')));
-
-    await page.fill('#csv', 'a,b\n1,2');
-    await page.click('button:has-text("붙여 넣은 내용")');
-    ok(T + '다른 헤더 거절', /17개 열 이름과 다릅니다/.test(await status()));
-
-    await page.fill('#csv', F.toCSV(legacy.concat(bad)));
-    await page.click('button:has-text("붙여 넣은 내용")');
-    const s1 = await status();
-    ok(T + '3건 반입, 동의 불명·형식 오류 분리', /3건을 가져왔습니다/.test(s1) && /동의 불명 1/.test(s1) && /형식 오류 1/.test(s1) && !/img/.test(s1), s1);
-    ok(T + '경고: 중복 의심과 반응 연결', /같은 대화, 같은 주제/.test(await page.textContent('[data-id="ZZ01-R01"]')) && /반응 연결 확인 \(ZZ01-R03\)/.test(await page.textContent('[data-id="ZZ01-R02"]')));
-
-    // 파일로 열기: 디스크에 쓰지 않고 메모리에서 넘긴다
-    const joined = answers.map((r) => F.toCSV([r])).join('') + F.toCSV([base]);
-    await page.setInputFiles('#file', { name: 'answers.csv', mimeType: 'text/csv', buffer: Buffer.from(joined, 'utf8') });
-    await page.waitForFunction(() => /10건을 가져왔습니다/.test(document.querySelector('[role=status]').textContent));
-    ok(T + '파일로 열기: 이어 붙인 응답 10건, 중복 1건 제외', /중복 1/.test(await status()), await status());
-    ok(T + '승인 전에는 집계 0건', /지금 0건, 0명/.test(await stats()));
-
-    for (let i = 0; i < 9; i++) await page.click(`[data-id="BA${i}-R01"] .approved`);
-    let st = await stats();
-    ok(T + '9명까지는 건수만', /9건, 9명/.test(st) && /비율은 10명부터/.test(st) && !/%/.test(st), st);
-    await page.click('[data-id="BA9-R01"] .approved');
-    st = await stats();
-    ok(T + '10명부터 비율, 문장 원문 표시', /2건 · 20%/.test(st) && /최애는 내 빈자리에 숨은 합으로 앉은 사람/.test(st), st);
-    await page.click('[data-id="ZZ01-R02"] .hold');
-    await page.click('.chips button:has-text("보류")');
-    ok(T + '보류만 거르기', (await page.$$eval('.item', (x) => x.map((e) => e.dataset.id).join())) === 'ZZ01-R02');
-    await page.click('.chips button:has-text("전체")');
-
-    await page.click('[data-id="ZZ01-R03"] .del');
-    ok(T + '목록에서 지우기는 두 번 눌러야 함', !!(await page.$('[data-id="ZZ01-R03"]')));
-    await page.click('[data-id="ZZ01-R03"] .del');
-    ok(T + '두 번째에 목록에서 빠짐', !(await page.$('[data-id="ZZ01-R03"]')));
-
-    ok(T + '저장 안 한 변경 표시', !!(await page.$('.unsaved')));
-    await page.screenshot({ path: `${OUT}/${vp.tag}-admin.png`, fullPage: true });
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('button:has-text("검수 파일 저장")')]);
-    const saved = fs.readFileSync(await dl.path(), 'utf8');
-    await page.waitForTimeout(50);
-    ok(T + '저장하면 변경 표시 사라짐', !(await page.$('.unsaved')));
-    const over = await wide();
-    ok(T + '가로 넘침 없음', over <= 0, String(over));
-
-    // 새로고침하면 비워지고, 검수 파일로 이어서 작업한다
-    await page.reload();
-    await page.waitForSelector('#csv');
-    ok(T + '새로고침하면 자료가 남지 않음', !(await page.$('#h-list')));
-    await page.check('#keep');
-    await page.fill('#csv', saved);
-    await page.click('button:has-text("붙여 넣은 내용")');
-    const n = await page.$$eval('.item .approved[aria-pressed=true]', (x) => x.length);
-    ok(T + '검수 파일을 다시 열면 상태 유지', n === 10 && (await page.getAttribute('[data-id="ZZ01-R02"] .hold', 'aria-pressed')) === 'true', String(n));
-    const store = await page.evaluate(() => localStorage.length + sessionStorage.length);
-    ok(T + '저장소·네트워크 미사용, 오류 없음', store === 0 && !reqs.length && !errs.length, reqs.concat(errs).join(' | '));
-    await ctx.close();
-  }
-  await browser.close();
-  for (const r of results) console.log(r.join('  '));
-  const fail = results.filter((r) => r[0] === 'FAIL').length;
-  console.log(fail + ' failed / ' + results.length);
-  process.exitCode = fail ? 1 : 0;
-})();
+  const st = await statics(), s = await live(TOKEN), b = await chromium.launch(), t = report('관리자');
+  // 서버에는 사이트 응답 84건(노출 140)과 승인 대기 이름 하나를 실제 API로 넣는다
+  const call = (m, u, body, tok) => fetch(s.url + '/api' + u, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+  const R = require('../reading.js'), codes = R.STATEMENTS ? ['R2-EN-01', X.ST, 'R2-DI-01'] : [], ans = X.N.flatMap(([v, n]) => Array(n).fill(v));
+  let i = 0; const seed = async () => { // 접속 주소 한 곳의 상한(시간당 120)을 넘는 몫은 DB에 바로 넣는다
+    for (const v of ans) { const r = await call('POST', '/reports', { interpretation_version: R.VERSION, statements: codes, statement_id: X.ST, has_c: false }); await call('POST', '/reports/' + r.id + '/exposure', {}, r.token); await call('PUT', '/reports/' + r.id + '/response', { consent: true, question_version: 'BA1', q1: v, q2: null, q2_shown: false }, r.token); i++; }
+    const one = s.db.prepare('SELECT * FROM reports LIMIT 1').get(), k = Object.keys(one), ins = s.db.prepare('INSERT INTO reports (' + k + ') VALUES (' + k.map(() => '?') + ')'); for (let j = 0; j < 56; j++) ins.run(...k.map((x) => (x === 'id' ? 'EXTRA' + j : one[x])));
+  };
+  await seed(); await call('POST', '/idols', { name: '가상의별', team: '', y: 1999, m: 8, d: 19, is_public: true, role: 'B', key: 'a'.repeat(32) });
+  const pubs = await call('GET', '/stats'); t.ok(i === 84 && pubs.site.q1.rate.toFixed(1) === '76.9' && pubs.site.response.rate.toFixed(1) === '60.0', '공개 통계: 76.9%, 응답률 60.0%', pubs.site);
+  await Promise.all([run(b, t, st.url, '시연'), run(b, t, s.url, '서버', async (p, at) => {
+    await p.fill('#token', 'wrong-token-wrong-token'); await p.click('.pill:has-text("들어가기")'); await p.waitForSelector('.err'); t.ok(!(await p.$('#csv')), at + '암호가 틀리면 열리지 않는다');
+    await p.fill('#token', TOKEN); await p.click('.pill:has-text("들어가기")');
+  })].map((x) => x.catch((e) => t.ok(false, '멈춤: ' + e.message.split('\n').slice(0, 4).join(' ')))));
+  const after = await call('GET', '/stats'); t.ok(after.combined.status !== 'open' && after.site.q1.valid === 78, '상담 자료가 20건 미만이면 공개 통합값은 닫혀 있다', after.combined);
+  await b.close(); st.close(); await s.close(); t.end(); setTimeout(() => process.exit(), 200);
+})().catch((e) => { console.error(e); process.exit(1); });

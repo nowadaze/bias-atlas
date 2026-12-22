@@ -2,220 +2,34 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>빠순사주 BIAS ATLAS</title>
-<meta name="claude:search" content="빠순사주 BIAS ATLAS는 나와 최애, 나와 차애의 사주 명식(년·월·일·시 간지)을 넣으면 공망·합·형·충·파·해·암합을 계산해 관계 지도로 보여주는 덕질용 사주 비교 도구입니다. 검은 바탕에 형광 오행 타일과 핀휠 노드, 얇은 지시선으로 그린 지도와 근거 패널, 심층 리포트 미리보기, 풀이가 맞았는지 묻는 두 문항, 공유 카드 PNG 저장이 있습니다. 궁합 점수 대신 처음 눈길이 간 지점과 오래 보게 되는 지점을 명식 근거에 연결하는 오락·자기 탐색용 프로토타입입니다.">
-<style>
-:root{color-scheme:dark;--bg:#09090B;--ink:#F2F0EC;--mute:#A9A69F;--faint:#6E6C67;--line:#2A2A2F;--panel:#111114;--panel2:#18181C;
---wood:#B6FF3B;--fire:#FF5A1F;--earth:#FFE44D;--metal:#FFFFFF;--water:#3E6BFF;--water-t:#7F9BFF;
---sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif}
-:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
-button,input,textarea{font:inherit;color:inherit}
-a{color:inherit}
-h1,h2,h3,h4,p{margin:0}
-svg{display:block}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
-.band{padding-block:clamp(36px,6vw,80px)}
-.rule{border-top:1px solid var(--line)}
-.fine{color:var(--mute);font-size:14px}
-.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* ── 버튼 ── */
-.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:700;line-height:1.2}
-.btn.solid{background:var(--ink);color:var(--bg)}
-.btn.ghost{border-color:var(--line)}
-.btn:hover{background:var(--panel2)}.btn.solid:hover{background:#fff}
-.btn[disabled]{opacity:.4;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-
-/* ── 첫 화면 ── */
-.hero{position:relative;padding-top:clamp(18px,3vw,36px);padding-bottom:clamp(28px,5vw,64px);border-bottom:1px solid var(--line)}
-.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.hero h1{font-size:clamp(76px,19vw,232px);line-height:.86;font-weight:900;letter-spacing:-.06em;margin-left:-.04em}
-.hero-key{font-size:13px;color:var(--mute);display:grid;gap:4px;padding-top:12px;min-width:180px}
-.hero-key b{color:var(--ink);font-size:15px;font-weight:800}
-.hero-key ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,auto);gap:4px 14px}
-.hero-key li{display:flex;gap:6px;align-items:center}
-@media(max-width:600px){.hero-key{padding-top:0;min-width:0}.hero-key>span{display:none}.hero-key ul{grid-template-columns:repeat(3,auto)}}
-.hero-body{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:clamp(16px,3vw,36px);align-items:end}
-@media(min-width:900px){.hero-body{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
-.hero h2{font-size:clamp(28px,4.2vw,48px);line-height:1.12;font-weight:800;letter-spacing:-.03em}
-.hero .lede{margin-top:16px;max-width:34em;color:#D6D3CC;font-size:17px}
-.hero .cta{margin-top:24px}
-.hero .fine{margin-top:14px}
-.sig{width:100%;height:auto;max-height:560px}
-.swing{transform-origin:560px 268px;transform-box:view-box;animation:sw 5.5s ease-in-out infinite alternate}
-@keyframes sw{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
-@media(prefers-reduced-motion:reduce){.swing{animation:none}*{scroll-behavior:auto!important}}
-
-/* ── 입력 ── */
-.sec-head{display:grid;gap:8px;margin-bottom:22px;max-width:46em}
-.sec-head h2{font-size:clamp(30px,4vw,46px);line-height:1.05;font-weight:900;letter-spacing:-.03em}
-.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
-fieldset.person{margin:0;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);display:grid;gap:12px}
-.person legend{padding:0 6px;font-weight:800;font-size:18px}
-.person legend span{color:var(--mute);font-weight:600;font-size:14px;margin-left:6px}
-label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
-input[type=text]{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #3A3A40;background:var(--bg);color:var(--ink)}
-input[type=text]::placeholder{color:#5F5D58}
-input[aria-invalid=true]{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire)}
-.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.cols input{text-align:center;font-size:17px;padding-inline:4px}
-.err{color:#FF8A61;font-size:14px;margin-top:4px}
-.err::before{content:"! ";font-weight:800}
-.paste{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
-.form-actions{margin-top:20px}
-.dirty{margin-top:12px;color:var(--earth);font-size:15px}
-
-/* ── 결과 ── */
-.res-head{display:grid;gap:12px;margin-bottom:22px}
-.example-tag{font-size:14px;color:var(--mute)}
-.sumline{font-size:clamp(26px,3.6vw,44px);line-height:1.15;font-weight:900;letter-spacing:-.03em;max-width:24em}
-.evidence{color:#D6D3CC;max-width:52em}
-.controls{display:grid;gap:12px;margin-bottom:16px}
-.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:999px;padding:3px;max-width:560px}
-.seg button{min-height:44px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-weight:800;padding:6px 10px;line-height:1.2}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button[disabled]{opacity:.4;cursor:not-allowed}
-.seg small{display:block;font-weight:600;font-size:13px;opacity:.75}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs button,.chip{min-height:44px;padding:6px 14px;border:1px solid #3A3A40;border-radius:8px;background:transparent;cursor:pointer;font-weight:700}
-.tabs button[aria-pressed=true]{border-color:var(--ink);background:var(--panel2)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.chip{border-radius:999px;display:inline-flex;gap:6px;align-items:center}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip i{font-style:normal;font-weight:600;opacity:.75}
-.atlas{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-@media(min-width:1000px){.atlas{grid-template-columns:minmax(0,1fr) 390px}}
-.mapbox{border:1px solid var(--line);border-radius:14px;padding:10px 6px;background:radial-gradient(circle at 50% 50%,#141418 0,var(--bg) 70%)}
-.map{width:100%;height:auto;max-width:600px;margin:0 auto}
-.mapnote{font-size:14px;color:var(--mute);padding:8px 8px 2px;text-align:center}
-.node{cursor:pointer;outline:none}
-.node .fr{opacity:0}
-.node:focus-visible .fr,.node.sel .fr{opacity:1}
-.rl{cursor:pointer}
-.side{display:grid;gap:16px}
-@media(min-width:1000px){.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}}
-.legend{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel)}
-.legend summary{cursor:pointer;font-weight:800;min-height:28px}
-.legend h3{font-size:14px;color:var(--mute);font-weight:700;margin:12px 0 6px}
-.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;font-size:14px}
-.lg div{display:flex;gap:8px;align-items:center}
-.lg svg{flex:none}
-
-/* 근거 패널 */
-.detail{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px}
-.detail .hint{color:var(--mute)}
-.detail h3{font-size:13px;color:var(--mute);font-weight:700;margin:18px 0 6px;display:flex;gap:8px;align-items:center}
-.detail h3 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--faint);font-size:12px;color:var(--ink)}
-.detail .dtitle{font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.02em}
-.detail .meta{font-size:14px;color:var(--mute);margin-top:4px}
-.detail ol,.detail ul{margin:0;padding-left:18px}
-.detail li{margin:3px 0}
-.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
-.kv dt{color:var(--mute)}.kv dd{margin:0}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:13px}
-.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:8px}
-.tg button{min-height:44px;border:1px solid #3A3A40;border-radius:8px;background:transparent;cursor:pointer;font-weight:700;font-size:14px;line-height:1.2;padding:4px 6px}
-.tg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.hidden-list{margin-top:6px;font-size:14px}
-.hidden-list summary{cursor:pointer;color:var(--mute);min-height:32px}
-.used{color:var(--earth);font-weight:700}
-.closer{display:none}
-.relbtn{display:block;width:100%;text-align:left;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;margin:4px 0}
-.relbtn[aria-pressed=true]{border-color:var(--ink);background:var(--panel2)}
-.relbtn .k{font-weight:800}
-.relbtn .s{color:var(--mute);font-size:14px}
-@media(max-width:999px){
-  .detail.idle{display:none}
-  .detail.open{position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:68vh;overflow:auto;border-radius:16px 16px 0 0;border-color:#4A4A50;box-shadow:0 -20px 60px #000;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-  .closer{display:inline-flex;position:sticky;top:0;float:right;margin:-6px -6px 0 8px}
-  body.sheet-open{padding-bottom:68vh}
-}
-
-/* 기본 판정 */
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
-.box{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
-.box h3{font-size:18px;font-weight:800;margin-bottom:8px}
-.chain{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:c}
-.chain li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;font-size:15px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
-.chain li span:first-child{color:var(--mute)}
-.chain li:last-child{border-bottom:0}
-.fam{margin-top:14px}
-.fam h4{font-size:15px;font-weight:800;display:flex;gap:8px;align-items:center;margin-bottom:2px}
-.fam .none{font-size:14px;color:var(--mute)}
-.els{display:grid;gap:8px}
-.el{display:grid;grid-template-columns:28px 3.2em minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
-.bars{display:grid;gap:3px}
-.bar{height:10px;border-radius:2px;background:var(--ink)}
-.bar.h{background:repeating-linear-gradient(135deg,var(--mute) 0 2px,transparent 2px 5px);border:1px solid var(--mute)}
-.el p{grid-column:2/-1;color:#D6D3CC;margin-top:-2px}
-
-/* 심층 */
-.deep-cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;border:1.5px solid var(--ink);border-radius:16px;padding:18px}
-.deep-cta h2{font-size:clamp(22px,2.6vw,30px);font-weight:900;letter-spacing:-.02em}
-.deep{margin-top:16px;display:grid;gap:16px}
-.cmp{display:grid;gap:10px}
-.cmp .r{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
-@media(max-width:600px){.cmp .r{grid-template-columns:minmax(0,1fr)}}
-.cmp .b{display:grid;grid-template-columns:3.4em minmax(0,1fr) 1.6em;gap:6px;align-items:center;font-size:13px}
-.cmp .fill{height:12px;background:var(--ink);border-radius:2px}
-.cmp .fill.o{background:transparent;border:1.5px solid var(--ink)}
-.cond li{margin:6px 0}
-.yearbox{border:1px dashed var(--mute);border-radius:12px;padding:14px;margin-top:10px}
-
-/* 두 문항 */
-.survey{display:grid;gap:22px}
-.survey h2{font-size:clamp(24px,3vw,36px);line-height:1.15;font-weight:900;letter-spacing:-.03em}
-.q{margin:0;padding:0;border:0}
-.q legend{padding:0;font-size:18px;font-weight:800;margin-bottom:10px}
-.q blockquote{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--panel2);font-size:19px;font-weight:700;line-height:1.35}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-.opts label{position:relative;margin:0;color:var(--ink);font-size:16px;cursor:pointer}
-.opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.opts span{display:flex;gap:8px;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #3A3A40;border-radius:22px;line-height:1.3}
-.opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.opts input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
-.survey .status{margin:0}
-.survey .status:empty{display:none}
-.survey summary{cursor:pointer;color:var(--mute);min-height:32px}
-textarea{width:100%;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:8px;border:1px solid #3A3A40;background:var(--bg);color:var(--ink);word-break:break-all}
-@media(max-width:600px){.opts{display:grid}}
-
-/* 공유 */
-.share{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-@media(min-width:900px){.share{grid-template-columns:minmax(0,320px) minmax(0,1fr)}}
-.share img{width:100%;max-width:320px;border-radius:10px;border:1px solid var(--line)}
-.status{margin-top:10px;font-size:15px}
-
-.rules summary{cursor:pointer;font-size:clamp(22px,2.6vw,30px);font-weight:900;min-height:44px;letter-spacing:-.02em}
-.rules h3{font-size:17px;font-weight:800;margin:22px 0 8px}
-.rules ul{padding-left:20px}
-.rules li{margin:4px 0}
-.scroll{overflow-x:auto}
-footer{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--mute);font-size:14px}
-footer p+p{margin-top:6px}
-.static-hero{padding:24px max(16px,4vw)}
-.static-hero h1{font-size:clamp(76px,19vw,232px);line-height:.86;font-weight:900;letter-spacing:-.06em}
-</style>
+<meta name="claude:search" content="빠순사주, 최애 마음속 비밀 지하 연습실을 열쇠구멍으로 들여다보는 사주 풀이 페이지. 나와 최애, 차애의 생년월일을 넣으면 네 기둥을 계산하고, 처음 눈이 간 이유와 계속 돌아보는 장면, 거리감이 생기는 지점을 근거와 함께 읽어 준다. 분홍 레터링과 연습실 그림, 바닥 동선 그림, 공유 포스터, 두 문항 설문과 최애 순위가 있고 낮과 밤 화면을 지원한다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="최애 마음을 훔쳐보러 왔다가, 내 마음을 들켰다. 사주 해석을 바탕으로 내 덕질을 돌아보는 콘텐츠.">
+<meta name="theme-color" content="#F8F7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131217" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="root">
-  <div class="static-hero"><h1>빠순사주</h1><p style="font-size:24px;font-weight:800;margin-top:16px">차애는 계속 바뀌는데, 최애는 왜 안 바뀔까?</p><p class="fine" style="margin-top:8px">지도를 준비하는 중입니다.</p></div>
-  <noscript><p class="wrap">이 프로토타입은 JavaScript로 계산합니다. 브라우저에서 스크립트를 켜 주세요.</p></noscript>
-</div>
+<div id="root"><p class="boot">빠순사주 BIAS ATLAS. 문 앞을 준비하고 있어.</p></div>
+<noscript><p class="boot">이 페이지는 브라우저 안에서 계산하기 때문에 JavaScript가 필요해.</p></noscript>
 <script src="vendor/react.production.min.js"></script>
 <script src="vendor/react-dom.production.min.js"></script>
 <script src="vendor/htm.umd.js"></script>
+<script src="config.js"></script>
+<script src="calendar-data.js"></script>
+<script src="calendar.js"></script>
 <script src="engine.js"></script>
+<script src="reading.js"></script>
 <script src="feedback.js"></script>
+<script src="stats.js"></script>
 <script src="io.js"></script>
+<script src="parts.js"></script>
+<script src="data.js"></script>
+<script src="figure.js"></script>
+<script src="survey.js"></script>
+<script src="poster.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
