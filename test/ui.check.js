@@ -21,8 +21,8 @@ async function main(b, t) {
   const s = await live(TOKEN), { c, p, net, errs } = await open(b, s.url);
   t.ok((await text(p, '.head')).includes('이용 안내') && await p.isVisible('.door .wm'), '문 앞: 머리말과 레터링');
   await p.click('.door .pill'); await p.waitForSelector('#pA-y');
-  await p.click('.guest .pill.wide');
-  t.ok((await p.$$('.err')).length === 2 && await p.evaluate(() => document.activeElement.id === 'pA-y'), '빈 칸으로 열면 두 사람 모두 안내하고 첫 칸으로 간다');
+  await p.click('.guest .pill.wide'); await p.waitForFunction(() => document.activeElement.id === 'pA-y', null, { timeout: 2000 }).catch(() => {});
+  t.ok((await p.$$('.err')).length === 2 && await p.evaluate(() => document.activeElement.id === 'pA-y'), '빈 칸으로 열면 두 사람 모두 안내하고 첫 칸으로 간다', await p.$$eval('.err', (l) => l.map((e) => e.textContent)));
   await birth(p, 'A', '2001', '02', '30'); await p.click('.guest h1');
   t.ok(await p.isVisible('.person.a .err'), '없는 날짜는 그 자리에서 알려 준다');
   await birth(p, 'A', ...ME); t.ok(!(await p.$('.person.a .err')), '고치면 안내가 사라진다');
@@ -31,7 +31,7 @@ async function main(b, t) {
   await p.click('.person.b .share .check'); t.ok(await p.inputValue('#pB-name') === '가상의별', '찾던 이름이 그대로 넘어온다');
   await toResult(p); await p.waitForSelector('.top .fine[role=status]');
   t.ok((await text(p, '.top')).includes('확인이 끝나면 모두에게 보여'), '올린 이름은 확인 뒤에 공개된다고 알린다');
-  t.ok(!(await p.$('.side.c')) && !(await text(p, '.result')).includes('차애와는'), '차애를 넣지 않으면 비교를 지어내지 않는다');
+  t.ok(!(await p.$('.side.c')) && !(await p.$('#t-both')) && !(await text(p, '.result')).includes('차애'), '차애를 넣지 않으면 비교를 지어내지 않는다');
 
   // 승인 전에는 보이지 않고, 승인하면 고를 수 있다
   const pub = async () => (await (await fetch(s.url + '/api/idols')).json()).idols;
@@ -87,13 +87,31 @@ async function demo(b, t, url) {
   const { c, p, net, errs } = await open(b, url, { acceptDownloads: true });
   await p.click('.door .pill'); await p.click('.try .txt'); await p.waitForSelector('.result h1');
   t.ok((await text(p, '.top')).includes('예시 체험'), '예시라고 밝힌다');
-  t.ok((await text(p, '.top h1')) === '입덕은 무대로, 정착은 비하인드로.', '예시의 한 문장', await text(p, '.top h1'));
-  t.ok((await p.$$('.side')).length === 6, '세 주제에서 최애와 차애를 나란히 본다');
-  await p.click('.mirror'); t.ok((await text(p, '.fog')).includes('상상으로 쓴 장면'), '거울 장면에 상상이라고 적혀 있다');
-  await p.click('.station >> nth=2'); t.ok(await p.isVisible('#t-distance .why') && /성립 조건.*반대되는 근거.*해석/.test(await text(p, '#t-distance .why')), '바닥의 지점을 누르면 근거가 계산에서 해석 순서로 열린다');
+  // 처음 들어온 그대로: 근거는 모두 닫혀 있고, 본문은 단추 없이 바로 읽힌다
+  const JARGON = /[\u4e00-\u9fff]|(?<![가-힣])(공망|지장간|암합|육합|삼합|방합|반합|천간|지지|일지|월지|연지|시지|일간|월간|연간|일주(?!일)|월주|연주|시주|십성|비견|겁재|식신|상관(?!없)|편재|정재|편관|정관|편인|정인|비겁|식상|재성|관성|인성|오행|원국|명식|투간|통근|합화)/;
+  const shown = () => p.evaluate(() => { const m = document.querySelector('main.result'); return m.innerText + ' ' + [...m.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ') + ' ' + [...m.querySelectorAll('svg text')].map((e) => e.textContent).join(' '); });
+  const plain = async (n) => { const x = await shown(), hit = JARGON.exec(x); t.ok(!(await p.$('.why')) && !hit, n + ' 한자와 명리 말이 없다', hit && x.slice(Math.max(0, hit.index - 30), hit.index + 30)); };
+  await plain('다 닫은 첫 화면:');
+  t.ok(await p.evaluate(() => { const h = document.querySelector('.top h1').getBoundingClientRect(), q = document.querySelector('.core .p').getBoundingClientRect(); return h.top > 0 && q.bottom < innerHeight; }), '한 문장과 핵심 풀이가 첫 화면에 함께 보인다');
+  t.ok((await p.$$('.topic .side')).length === 6 && await p.isVisible('#t-both .p'), '세 주제에서 최애와 차애를 읽고, 둘을 나란히 놓은 글이 있다');
+  const asks = await p.$$eval('.ask', (l) => l.map((e) => [e.textContent.trim(), e.getAttribute('aria-expanded')])); t.ok(asks.length >= 10 && asks.every((x) => x[0] === '더 자세한 설명' && x[1] === 'false'), '‘더 자세한 설명’은 모두 닫혀 있다', asks);
+  t.ok(await p.$$eval('.topic .side', (l) => l.every((e) => { const n = [...e.children].map((x) => x.className); return n.indexOf('p') < n.indexOf('ask') && !n.includes('why'); })), '단추는 각 풀이 바로 아래에 있다');
+  t.ok(await p.$$eval('.result .p', (l) => { const x = l.map((e) => e.textContent); return new Set(x).size === x.length; }), '같은 문단이 두 번 나오지 않는다');
+  // 바닥의 선: 누르면 풀이가 먼저, 근거는 그다음
+  const n = (await p.$$('.rels .rel')).length; for (const w of ['b', 'c']) { if (w === 'c') await p.click('.tabs label:nth-of-type(2)'); const m = (await p.$$('.rels .rel')).length; for (let i = 0; i < m; i++) { const q = p.locator('.rels .rel').nth(i); if (await q.getAttribute('aria-expanded') === 'false') await q.click(); if (!(await p.isVisible('.rels .read .p'))) t.ok(false, '선의 풀이가 비어 있음', i); await plain(w + ' ' + i + '번째 선:'); } }
+  await p.click('.half .rel'); await plain('반만 그어진 선:'); await p.click('.half .rel'); await p.click('.tabs label:nth-of-type(1)'); t.ok((await p.$$('.rels .rel')).length === n, '다시 최애로 돌아온다');
+  await p.click('.mirror'); t.ok((await text(p, '.fog')).includes('상상으로 쓴 장면'), '거울 장면에 상상이라고 적혀 있다'); await plain('거울을 연 화면:');
+  await p.click('.station >> nth=2'); await p.waitForTimeout(80); t.ok(await p.evaluate(() => Math.abs(document.querySelector('#t-distance').getBoundingClientRect().top) < 60) && !(await p.$('.why')), '바닥의 지점을 누르면 그 풀이로 가고, 근거는 닫힌 채로 있다');
+  await p.click('#t-distance .side.c .ask'); const why = await text(p, '#t-distance .side.c .why');
+  t.ok(/^왜 .*\?/.test(why) && /갑신순에 들고/.test(why) && /정화\(丁\)/.test(why) && /기토\(己\)/.test(why) && /묘오파/.test(why) && /축오해/.test(why) && /경험과 다를 수 있어/.test(why) && why.indexOf('글자여기중기') > why.indexOf('경험과 다를'), '공망 설명: 질문, 순과 빈 글자, 지장간, 겹친 파·해, 한계, 그다음 표', why.slice(0, 200));
+  t.ok(await p.getAttribute('#t-distance .side.c .ask', 'aria-expanded') === 'true' && await p.getAttribute('#t-distance .side.b .ask', 'aria-expanded') === 'false', '누른 설명만 열린다');
+  await p.click('#t-distance .side.c .ask'); t.ok(!(await p.$('.why')), '다시 누르면 닫힌다');
   t.ok(!/정확도|적중률|검증 완료|\d점 (?:높|낮)|궁합 점수/.test(await text(p, '.result')), '점수나 적중률을 말하지 않는다');
-  await p.click('.rels button >> nth=5'); const on = await text(p, '.rels [aria-pressed=true]'); await p.click('.views button:has-text("바닥")');
-  t.ok(await text(p, '.rels [aria-pressed=true]') === on && await p.getAttribute('.views button:has-text("바닥")', 'aria-pressed') === 'true', '보는 방향을 바꿔도 고른 근거가 남는다', on);
+  await p.locator('.rels .rel').nth(1).click(); const on = await text(p, '.rels [aria-expanded=true]'); await p.click('.views button:has-text("바닥")');
+  t.ok(await text(p, '.rels [aria-expanded=true]') === on && await p.getAttribute('.views button:has-text("바닥")', 'aria-pressed') === 'true', '보는 방향을 바꿔도 고른 선이 남는다', on);
+  t.ok(!(await p.$('.map .hj')), '설명을 열기 전에는 바닥에 글자가 없다'); await p.click('.rels .read .ask'); t.ok((await p.$$('.map .hj')).length > 10 && /연주/.test(await text(p, '.map')), '설명을 열면 실제 글자와 자리 이름이 나타난다');
+  await p.click('.whole .ask'); t.ok(/공망은 네 방향/.test(await text(p, '.whole')), '공망 네 방향은 그 칸의 설명 안에 있다');
+  await p.click('.deep .ask'); const deep = await text(p, '.deep'); t.ok(/자리: 지지끼리/.test(deep) && /해석이 달라지는 조건/.test(deep) && (deep.match(/차애의 일지 오화\(午\)는? 네 일주/g) || []).length <= 1, '심층 비교표와 조건은 설명 안에 그대로 있다');
   t.ok(!(await p.$('.survey .pill')), '예시에는 설문이 없다');
   await p.click('.end .pill'); await p.waitForSelector('.pv img'); const size = await p.$eval('.pv img', (i) => i.decode().then(() => [i.naturalWidth, i.naturalHeight]));
   t.ok(size[0] * 5 === size[1] * 4, '포스터는 4:5', size);

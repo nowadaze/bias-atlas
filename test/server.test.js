@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const { create } = require('../server/app.js');
 const R = require('../reading.js'), F = require('../feedback.js'), X = require('./fixtures.js');
 const TOKEN = 'test-admin-token-000000';
-const ST = ['R2-EN-01', 'R2-RE-05', 'R2-DI-01'];
+const ST = ['R3-EN-01', 'R3-RE-35', 'R3-DI-01'], REF = [ST[0] + '.hap', ST[1] + '.amhap', ST[2] + '.chung.hap'];
 
 async function boot(opt, fn) {
   const app = create(Object.assign({ adminToken: TOKEN }, opt));
@@ -15,7 +15,7 @@ async function boot(opt, fn) {
     let j; try { j = JSON.parse(t); } catch (e) { j = null; }
     return { s: r.status, j, t };
   };
-  const report = async (o) => (await call('POST', '/api/reports', Object.assign({ interpretation_version: R.VERSION, statements: ST, statement_id: ST[1] }, o))).j;
+  const report = async (o) => (await call('POST', '/api/reports', Object.assign({ interpretation_version: R.VERSION, statements: REF, statement_id: ST[1] }, o))).j;
   const answer = (r, o) => call('PUT', '/api/reports/' + r.id + '/response', Object.assign({ consent: true, question_version: 'BA1', q1: '4' }, o), r.token);
   try { await fn({ app, call, report, answer, db: app.db }); } finally { app.server.closeAllConnections(); await app.close(); }
 }
@@ -44,12 +44,17 @@ test('삭제하면 되살아나지 않는다', () => boot({}, async ({ report, a
   assert.strictEqual(db.prepare('SELECT count(*) AS n FROM responses').get().n, 0);
   assert.strictEqual((await call('DELETE', '/api/reports/' + r.id + '/response', null, r.token)).s, 200, '다시 눌러도 괜찮다');
 }));
-test('풀이 번호는 서버의 표에 있어야 한다', () => boot({}, async ({ call }) => {
-  const mk = (o) => call('POST', '/api/reports', Object.assign({ interpretation_version: R.VERSION, statements: ST, statement_id: ST[1] }, o));
+test('풀이 번호는 서버의 표에 있어야 한다', () => boot({}, async ({ call, db }) => {
+  const mk = (o) => call('POST', '/api/reports', Object.assign({ interpretation_version: R.VERSION, statements: REF, statement_id: ST[1] }, o));
   assert.strictEqual((await mk({ statements: ['없는번호'] })).s, 400);
-  assert.strictEqual((await mk({ statement_id: 'R2-RE-06' })).s, 400);
+  assert.strictEqual((await mk({ statement_id: 'R3-RE-36' })).s, 400);
   assert.strictEqual((await mk({ interpretation_version: 'OLD' })).s, 409);
   assert.strictEqual((await mk({ statements: ['__proto__'] })).s, 400);
+  assert.strictEqual((await mk({ statements: ST })).s, 400, '무엇을 근거로 읽었는지 없으면 받지 않는다');
+  assert.strictEqual((await mk({ statements: [ST[1] + '.amhap.amhap'] })).s, 400);
+  assert.strictEqual((await mk({ statements: [ST[1] + '.1999'] })).s, 400, '규칙 이름이 아닌 것은 받지 않는다');
+  const r = await mk({}); assert.strictEqual(r.s, 200);
+  assert.deepStrictEqual({ ...db.prepare('SELECT rule_primary AS a, rule_tags AS b, statement_id AS c FROM reports').get() }, { a: 'amhap', b: '', c: ST[1] });
 }));
 test('공개 통계: 비어 있음 → 모으는 중(19) → 공개(20), 응답률', () => boot({}, async ({ report, answer, call, db }) => {
   assert.strictEqual((await call('GET', '/api/stats')).j.site.status, 'empty');

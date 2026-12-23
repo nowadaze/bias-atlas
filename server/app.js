@@ -106,11 +106,11 @@ function create(opt) {
     ['POST', /^\/api\/reports$/, (req, b) => {
       limit(req, 'report', 120);
       const ids = Array.isArray(b.statements) ? b.statements.slice(0, 3) : [];
-      const st = ids.map(R.statement);
+      const st = ids.map(R.statement), codes = st.map((s) => s && s.code);
       if (b.interpretation_version !== R.VERSION) throw new Fail(409, 'version', '풀이 버전이 바뀌었어. 화면을 새로 열어 줘.');
       const main = st.find((s) => s && s.topic === 'retention');
-      if (!main || st.some((s) => !s)) throw new Fail(400, 'statements', '풀이 번호를 확인할 수 없어.');
-      if (b.statement_id != null && !ids.includes(b.statement_id)) throw new Fail(400, 'statement_id', '설문 문장이 이 풀이에 없어.');
+      if (!main || st.some((s) => !s || !s.rule)) throw new Fail(400, 'statements', '풀이 번호를 확인할 수 없어.');
+      if (b.statement_id != null && !codes.includes(b.statement_id)) throw new Fail(400, 'statement_id', '설문 문장이 이 풀이에 없어.');
       const id = 'R' + crypto.randomBytes(9).toString('hex'), token = rid(24);
       q('INSERT INTO reports (id, token_hash, created_at, interpretation_version, topic, rule_primary, rule_tags, statement_id) VALUES (?,?,?,?,?,?,?,?)').run(id, sha(token), iso(), R.VERSION, b.has_c ? 'contrast' : 'retention', main.rule, main.tags.join('|'), b.statement_id || null);
       return { id, token };

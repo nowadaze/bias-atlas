@@ -52,7 +52,7 @@ test('빈 통계, 19건, 20건 경계', () => {
   assert.strictEqual(S.publicSite({ rows: X.site([['4', 20]]), version: V, exposed: 40 }).status, 'open');
 });
 test('작은 문장 그룹은 번호만 알리고 건수를 내보내지 않는다', () => {
-  const p = S.publicSite({ rows: X.site([['4', 30]], { q2: 'yes', q2_shown: 1 }).map((r, i) => (i < 11 ? Object.assign(r, { statement_id: 'R2-DI-01' }) : r)), version: V, exposed: 60 });
+  const p = S.publicSite({ rows: X.site([['4', 30]], { q2: 'yes', q2_shown: 1 }).map((r, i) => (i < 11 ? Object.assign(r, { statement_id: 'R3-DI-01' }) : r)), version: V, exposed: 60 });
   p.statements.forEach((s) => assert.deepStrictEqual(Object.keys(s), ['id', 'status']));
 });
 test('같은 리포트는 마지막 응답 하나만 센다', () => {

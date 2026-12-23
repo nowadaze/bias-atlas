@@ -38,7 +38,7 @@ async function run(b, t, url, name, before) {
   const st = await statics(), s = await live(TOKEN), b = await chromium.launch(), t = report('관리자');
   // 서버에는 사이트 응답 84건(노출 140)과 승인 대기 이름 하나를 실제 API로 넣는다
   const call = (m, u, body, tok) => fetch(s.url + '/api' + u, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
-  const R = require('../reading.js'), codes = R.STATEMENTS ? ['R2-EN-01', X.ST, 'R2-DI-01'] : [], ans = X.N.flatMap(([v, n]) => Array(n).fill(v));
+  const R = require('../reading.js'), codes = ['R3-EN-01.hap', X.ST + '.amhap', 'R3-DI-01.chung'], ans = X.N.flatMap(([v, n]) => Array(n).fill(v));
   let i = 0; const seed = async () => { // 접속 주소 한 곳의 상한(시간당 120)을 넘는 몫은 DB에 바로 넣는다
     for (const v of ans) { const r = await call('POST', '/reports', { interpretation_version: R.VERSION, statements: codes, statement_id: X.ST, has_c: false }); await call('POST', '/reports/' + r.id + '/exposure', {}, r.token); await call('PUT', '/reports/' + r.id + '/response', { consent: true, question_version: 'BA1', q1: v, q2: null, q2_shown: false }, r.token); i++; }
     const one = s.db.prepare('SELECT * FROM reports LIMIT 1').get(), k = Object.keys(one), ins = s.db.prepare('INSERT INTO reports (' + k + ') VALUES (' + k.map(() => '?') + ')'); for (let j = 0; j < 56; j++) ins.run(...k.map((x) => (x === 'id' ? 'EXTRA' + j : one[x])));

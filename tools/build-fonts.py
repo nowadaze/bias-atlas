@@ -23,7 +23,7 @@ for a in range(0xB0, 0xC9):
         try: ks.add(bytes([a, b]).decode('euc-kr'))
         except UnicodeDecodeError: pass
 hanja = {c for c in text if '\u4e00' <= c <= '\u9fff'}
-scene = set(''.join(re.findall(r"scene: '([^']*)'", read(os.path.join(ROOT, 'reading.js'))))) | set(''.join(re.findall(r'className="v3">([^<]*)<', read(os.path.join(ROOT, 'app.js')))))
+scene = set(''.join(re.findall(r"scene: '([^']*)'", read(os.path.join(ROOT, 'phrases.js'))))) | set(''.join(re.findall(r'className="v3">([^<]*)<', read(os.path.join(ROOT, 'app.js')))))
 
 def build(name, font, chars, features='*'):
     o = subset.Options(); o.flavor = 'woff2'; o.layout_features = features; o.name_IDs = [0, 1, 2, 13, 14]; o.hinting = False; o.notdef_outline = True

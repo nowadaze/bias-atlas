@@ -94,7 +94,7 @@
         </button>
         ${TOPIC.map((k, i) => html`<button type="button" key=${k} className=${'station' + (sb[i].fam || (rc && sc[i].fam) ? '' : ' empty')} aria-pressed=${sel === k} onClick=${() => onStation(k)} style=${{ left: (VX / 390) * 100 + '%', top: (ys[i] / H) * 100 + '%' }}>
           <span className="marks">${rc && html`<i className=${'c' + (sc[i].fam ? '' : ' none')}>${sc[i].fam && html`<${Sym} fam=${sc[i].fam} size=${26} />`}</i>`}<i className=${'b' + (sb[i].fam ? '' : ' none')}>${sb[i].fam && html`<${Sym} fam=${sb[i].fam} size=${rc ? 26 : 30} />`}</i></span>
-          <b>${R.TOPICS[k]}</b>${!sb[i].fam && !(rc && sc[i].fam) && html`<small>연결 없음</small>`}
+          <b>${R.TOPICS[k]}</b>${[['c', rc], ['b', rb]].map(([w, r]) => r && html`<small key=${w} className=${w + (rc ? ' side' : '')}><span className="sr">${rc ? (w === 'b' ? '최애, ' : '차애, ') : ''}</span>${r[k] ? r[k].h : '걸리는 데 없음'}</small>`)}
         </button>`)}
         <span className="who a" style=${{ left: (px(uA(H - 16), H - 16) / 390) * 100 + '%' }}><b>A</b> 나</span>
         <span className="who b" style=${{ left: (px(uB(H - 16), H - 16) / 390) * 100 + '%' }}><b>B</b> 최애</span>
@@ -103,15 +103,15 @@
     </div>`;
   }
 
-  /* ───────── 큰 한자 한 쌍 ───────── */
-  function pairOf(item) {
-    const b = item.basis, m = b.rel ? b.rel.members : [b.a, b.p];
+  /* ───────── 큰 한자 한 쌍 (‘더 자세한 설명’ 안에서만) ───────── */
+  function pairOf(item, an) {
+    const b = item.basis, m = b.rel ? b.rel.members : [b.a || { who: 'A', layer: 'S', pos: 'day', char: E.STEMS[an.A.pillars.day.s] }, b.p];
     if (b.rel && b.rel.family === '공망') { const g = b.rel.gm; return [{ who: g.fromWho, char: g.basisName[1], pos: 'day', layer: 'B' }, m[1]]; }
     return [m.find((x) => x.who === 'A') || m[0], m.find((x) => x.who === 'P') || m[1]];
   }
   const FAN = [[-1, 'var(--fan1)'], [-0.82, 'var(--fan1)'], [-0.64, 'var(--fan2)'], [-0.47, 'var(--fan2)'], [-0.31, 'var(--fan2)'], [-0.16, 'var(--fan1)'], [0.16, 'var(--fan4)'], [0.31, 'var(--fan3)'], [0.47, 'var(--fan3)'], [0.64, 'var(--fan3)'], [0.82, 'var(--fan4)'], [1, 'var(--fan4)']];
-  function HanjaPair({ item, who }) {
-    const pair = pairOf(item), read = (m) => (m.layer === 'S' ? E.stemInfo(m.char) : E.branchInfo(m.char)).read;
+  function HanjaPair({ item, an, who }) {
+    const pair = pairOf(item, an), read = (m) => (m.layer === 'S' ? E.stemInfo(m.char) : E.branchInfo(m.char)).read;
     const nm = { A: '나', P: who || '최애' };
     return html`<figure className="pair">
       <svg viewBox="0 0 390 190" role="img" aria-label=${pair.map((m) => nm[m.who] + '의 ' + R.seat(m) + ' ' + read(m)).join(', ')}>
@@ -129,42 +129,46 @@
     return { x: 195 + (who === 'A' ? -u : u) * half, y, s: 0.72 + ((y - 74) / 248) * 0.42 };
   }
   const DASH = { 합: null, 충: null, 형: null, 파: '10 7', 해: '3 5', 암합: '7 6 1 6', 공망: '1 6' };
-  function RelMap({ an, sel, onSel, view, setView, who }) {
-    const rels = an.cross.filter((r) => r.family !== '공망' || r.gm.fromWho === 'A');
+  /** line: 고른 선(R.lines 의 한 줄). letters: 설명을 펼쳐서 글자와 판정명을 보여도 되는가 */
+  function RelMap({ an, lines, line, name, letters, view, setView, who }) {
+    const rels = [].concat.apply([], lines.map((l) => l.rels)), mine = line ? line.rels : [];
     const nm = { A: '나', P: who || '최애' };
     const ci = (m) => E.POS.indexOf(m.pos), at = (m) => place(m.who, m.layer === 'P' ? 'B' : m.layer, ci(m), view);
-    const on = new Set(sel ? sel.members.map((m) => m.who + m.pos + (m.layer === 'P' ? 'B' : m.layer)) : []);
-    const line = (r, cls) => {
+    const on = new Set([].concat.apply([], mine.map((r) => r.members.map((m) => m.who + m.pos + (m.layer === 'P' ? 'B' : m.layer)))));
+    const draw = (r, cls) => {
       const p = r.members.map(at);
       if (p.length === 2) return html`<path key=${r.id} className=${cls} d=${'M' + p.map((q) => n1(q.x) + ' ' + n1(q.y)).join('L')} style=${{ strokeDasharray: cls === 'hot' ? DASH[r.family] : null }} />`;
       const c = { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length };
       return html`<path key=${r.id} className=${cls} d=${p.map((q) => 'M' + n1(q.x) + ' ' + n1(q.y) + 'L' + n1(c.x) + ' ' + n1(c.y)).join('')} />`;
     };
-    const mid = sel && (() => { const p = sel.members.map(at); return { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length }; })();
+    // 매듭이 자리 이름을 가리면 선을 따라 조금 옮긴다
+    const capAt = (i) => (view === 'mirror' ? { x: 56 + i * 93, y: 197 } : { x: 195, y: place('A', 'S', i, view).y }), hides = (x, y) => [0, 1, 2, 3].some((i) => Math.abs(x - capAt(i).x) < 44 && Math.abs(y - capAt(i).y) < 27);
+    const knots = mine.map((r) => { const p = r.members.map(at), c = (f) => (p.length === 2 ? { x: p[0].x + (p[1].x - p[0].x) * f, y: p[0].y + (p[1].y - p[0].y) * f } : { x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length }), best = [0.5, 0.42, 0.58, 0.36, 0.64, 0.3, 0.7].map(c).find((q) => !hides(q.x, q.y)) || c(0.5); return { id: r.id, x: best.x, y: best.y }; });
     const nodes = [];
     [['P', an.P], ['A', an.A]].forEach(([w, ch]) => E.POS.forEach((pos, i) => ['S', 'B'].forEach((l) => {
       const pl = ch.pillars[pos];
       nodes.push({ id: w + pos + l, w, l, i, pos, char: pl ? (l === 'S' ? E.STEMS[pl.s] : E.BRANCHES[pl.b]) : null });
     })));
+    const cap = (p) => (letters ? E.POS_K[p] : R.COLS[{ year: 'Y', month: 'M', day: 'D', hour: 'H' }[p]]);
+    const say = line ? (letters ? R.lineText(line, nm.P) : name + '. ' + R.plainSeats(line).a + '와 ' + R.plainSeats(line).p + '을 잇는 선') : '고른 선 없음';
     return html`<div className="relmap">
       <div className="views" role="group" aria-label="보는 방향">
-        <button type="button" aria-pressed=${view === 'mirror'} onClick=${() => setView('mirror')}>거울 <small>정면도</small></button>
-        <button type="button" aria-pressed=${view === 'floor'} onClick=${() => setView('floor')}>바닥 <small>평면도</small></button>
+        <button type="button" aria-pressed=${view === 'mirror'} onClick=${() => setView('mirror')}>거울 <small>마주 선 모습</small></button>
+        <button type="button" aria-pressed=${view === 'floor'} onClick=${() => setView('floor')}>바닥 <small>위에서 본 모습</small></button>
       </div>
-      <svg viewBox=${'0 0 390 ' + HM} className=${'map ' + view} role="img" aria-label=${(view === 'mirror' ? '정면도' : '평면도') + '. ' + (sel ? '고른 관계: ' + sel.members.map((m) => nm[m.who] + '의 ' + R.seat(m) + ' ' + m.char).join(', ') + ' ' + R.relName(sel) : '고른 관계 없음')}>
+      <svg viewBox=${'0 0 390 ' + HM} className=${'map ' + view + (letters ? ' letters' : '')} role="img" aria-label=${say}>
         <g key=${view} className="paper">${view === 'mirror'
           ? html`<g onClick=${() => setView('floor')}><path className="grid" d=${'M0 196H390' + [0, 1, 2, 3].map((i) => 'M' + (56 + i * 93) + ' 24V372').join('')} /></g>`
           : html`<g onClick=${() => setView('mirror')}><path className="grid" d=${(() => { let d = ''; for (let u = -3; u <= 3; u += 0.25) d += 'M' + n1(195 + u * 58) + ' 40L' + n1(195 + u * 224) + ' ' + HM; for (let z = 1; z < 9; z += 0.5) d += 'M0 ' + n1(0 + HM / z) + 'H390'; return d; })()} /><path className="track a" d=${'M' + E.POS.map((_, i) => { const p = place('A', 'B', i, view); return n1(p.x) + ' ' + p.y; }).join('L')} /><path className="track b" d=${'M' + E.POS.map((_, i) => { const p = place('P', 'B', i, view); return n1(p.x) + ' ' + p.y; }).join('L')} /></g>`}
-          ${rels.filter((r) => r !== sel).map((r) => line(r, 'cool'))}
-          ${sel && line(sel, 'hot')}
+          ${rels.filter((r) => !mine.includes(r)).map((r) => draw(r, 'cool'))}
+          ${mine.map((r) => draw(r, 'hot'))}
         </g>
         ${nodes.map((n) => { const p = place(n.w, n.l, n.i, view); return html`<g key=${n.id} className=${'nd ' + (n.w === 'A' ? 'a' : 'b') + (on.has(n.id) ? ' on' : '')} style=${{ transform: 'translate(' + n1(p.x) + 'px,' + p.y + 'px) scale(' + n1(p.s * 10) / 10 + ')' }}>
-          ${n.char ? html`<${React.Fragment}><circle r="21" /><text className="hj" y="10">${n.char}</text><//>` : html`<text className="q" y="6">모름</text>`}</g>`; })}
-        ${mid && html`<g className="knot" transform=${'translate(' + n1(mid.x - 17) + ' ' + n1(mid.y - 17) + ')'}><rect width="34" height="34" rx="17" /><g transform="translate(1 1)" className="sym">${SYM[sel.family]}</g></g>`}
-        ${view === 'mirror' ? html`<g className="cap">${E.POS.map((p, i) => html`<text key=${p} x=${56 + i * 93} y="201">${E.POS_K[p]}</text>`)}<text x="6" y="16" className="l">B ${nm.P}</text><text x="6" y="380" className="l">A 나</text></g>`
-          : html`<g className="cap">${E.POS.map((p, i) => html`<text key=${p} x="195" y=${place('A', 'S', i, view).y + 4}>${E.POS_K[p]}</text>`)}<text x="6" y="16" className="l">A 나</text><text x="384" y="16" className="r">B ${nm.P}</text></g>`}
+          ${!n.char ? html`<text className="q" y="6">모름</text>` : letters ? html`<${React.Fragment}><circle r="21" /><text className="hj" y="10">${n.char}</text><//>` : html`<circle className="dot" r=${on.has(n.id) ? 11 : 6} />`}</g>`; })}
+        ${knots.map((k) => html`<g key=${k.id} className="knot" transform=${'translate(' + n1(k.x - 17) + ' ' + n1(k.y - 17) + ')'}><rect width="34" height="34" rx="17" /><g transform="translate(1 1)" className="sym">${SYM[line.family]}</g></g>`)}
+        ${view === 'mirror' ? html`<g className="cap">${E.POS.map((p, i) => html`<text key=${p} x=${56 + i * 93} y="201">${cap(p)}</text>`)}<text x="6" y="16" className="l">B ${nm.P}</text><text x="6" y="380" className="l">A 나</text></g>`
+          : html`<g className="cap">${E.POS.map((p, i) => html`<text key=${p} x="195" y=${place('A', 'S', i, view).y + 4}>${cap(p)}</text>`)}<text x="6" y="16" className="l">A 나</text><text x="384" y="16" className="r">B ${nm.P}</text></g>`}
       </svg>
-      ${rels.length ? html`<ul className="rels">${rels.map((r) => html`<li key=${r.id}><button type="button" aria-pressed=${r === sel} onClick=${() => onSel(r)}><${Sym} fam=${r.family} size=${26} /><b>${R.relName(r)}${r.status === '후보' ? ' 후보' : ''}</b><span>${r.members.map((m) => nm[m.who] + ' ' + R.seat(m) + ' ' + E.hk(m.char)).join(', ')}</span></button></li>`)}</ul>` : html`<p className="none">이 조합에서 확인되는 연결은 없어.</p>`}
     </div>`;
   }
 

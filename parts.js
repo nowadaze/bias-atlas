@@ -39,7 +39,7 @@
       ${opts.map(([v, t]) => html`<label key=${v}><input type="radio" name=${id + name} value=${v} checked=${value === v} onChange=${() => onChange(v)} /><span>${t}</span></label>`)}
     </fieldset>`;
   }
-  const Go = ({ d = '↘' }) => html`<svg className="go" viewBox="0 0 24 24" aria-hidden="true"><path d=${{ '↘': 'M6 6L18 18M18 7.5V18H7.5', '→': 'M4 12H20M13 5L20 12L13 19', '↓': 'M12 4V20M5 13L12 20L19 13', '↗': 'M6 18L18 6M7.5 6H18V16.5' }[d]} /></svg>`;
+  const Go = ({ d = '↘' }) => html`<svg className="go" viewBox="0 0 24 24" aria-hidden="true"><path d=${{ '↘': 'M6 6L18 18M18 7.5V18H7.5', '→': 'M4 12H20M13 5L20 12L13 19', '↓': 'M12 4V20M5 13L12 20L19 13', '↑': 'M12 20V4M5 11L12 4L19 11', '↗': 'M6 18L18 6M7.5 6H18V16.5' }[d]} /></svg>`;
 
   /* ───────── 열쇠구멍 ───────── */
   const LINE = 'b1 practice room. behind the mirror it is always late afternoon, the city hangs upside down, someone is still dancing';

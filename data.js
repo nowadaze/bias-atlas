@@ -99,7 +99,7 @@
   function sampleStats() {
     const rows = [], q2 = [['yes', 12], ['partial', 5], ['no', 3], ['unsure', 4], [null, 2]].flatMap(([v, n]) => Array(n).fill(v));
     [['1', 3], ['2', 4], ['3', 11], ['4', 34], ['5', 26], ['unsure', 6]].forEach(([v, n]) => { for (let i = 0; i < n; i++) rows.push({ report_id: 'x' + rows.length, source: 'site', consent_scope: 'aggregate', review_status: 'approved', question_version: 'BA1', interpretation_version: R.VERSION, q1: v }); });
-    rows.forEach((r, i) => { if (i < q2.length) Object.assign(r, { statement_id: 'R2-RE-05', q2: q2[i], q2_shown: 1 }); else r.statement_id = null; });
+    rows.forEach((r, i) => { if (i < q2.length) Object.assign(r, { statement_id: 'R3-RE-35', q2: q2[i], q2_shown: 1 }); else r.statement_id = null; });
     return { sample: true, site: S.publicSite({ rows, exposed: 140, version: R.VERSION }), combined: { status: 'collecting', min: S.MIN } };
   }
 

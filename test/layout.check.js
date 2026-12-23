@@ -43,8 +43,9 @@ async function one(b, url, t, w, h, theme) {
   t.ok(await p.evaluate(() => document.querySelector('.top h1').getBoundingClientRect().bottom < innerHeight * 0.6), at + '결과: 한 문장이 맨 위에 있다');
   await p.click('.mirror'); await p.waitForSelector('.fog q');
   t.ok(await p.evaluate(() => { const f = document.querySelector('.fog').getBoundingClientRect(), q = document.querySelector('.fog q').getBoundingClientRect(); return q.top >= f.top && q.bottom <= f.bottom; }), at + '거울: 장면 글이 거울 안에 다 들어온다');
-  for (const x of await p.$$('.side .ask')) await x.click();
-  await p.click('.block > .pill.line'); await p.click('.basisd summary'); await p.click('.survey .pill'); await p.waitForSelector('.sheet'); await p.click('.agree .txt'); await look('결과 전부 펼침');
+  await look('결과 닫힘');
+  for (const x of await p.$$('.result .ask')) await x.click(); await p.click('.half .rel').catch(() => {});
+  await p.click('.survey .pill'); await p.waitForSelector('.sheet'); await p.click('.agree .txt'); await look('결과 전부 펼침');
   for (const r of ['ranking', 'stats', 'guide']) { await p.evaluate((x) => { location.hash = x; }, r); await p.waitForSelector('.page.' + r); if (r === 'stats') await p.click('.empty .pill'); await p.waitForTimeout(160); await look({ ranking: '순위', stats: '통계', guide: '안내' }[r]); }
   await p.goto(url + '/admin.html'); await p.waitForSelector('.adm section'); await look('관리자');
   await p.close();

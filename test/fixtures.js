@@ -1,7 +1,7 @@
 'use strict';
 // 검사 전용으로 지어낸 응답. 실제 이용자나 상담 자료가 아니다.
 const F = require('../feedback.js'), R = require('../reading.js');
-const ST = 'R2-RE-05';
+const ST = 'R3-RE-35';
 const N = [['1', 3], ['2', 4], ['3', 11], ['4', 34], ['5', 26], ['unsure', 6]]; // 78 + 유보 6, 노출 140
 function site(list, extra) {
   const rows = [];
